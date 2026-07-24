@@ -56,7 +56,7 @@ describe("buildNotification", () => {
 	it("1件のヒットをタイトルとURLで整形する", () => {
 		const msg = buildNotification([entry("1000", "野球スレ")], sourceUrl);
 		expect(msg).toBe(
-			"**野球スレ**\nhttps://bbs.eddibb.cc/test/read.cgi/liveedge/1000/",
+			"**野球スレ**\nhttps://www.kyodemo.net/sdemo/r/e_e_liveedge/1000/",
 		);
 	});
 

@@ -63,12 +63,12 @@ describe("decodeHtmlEntities", () => {
 });
 
 describe("buildThreadUrl", () => {
-	it("subject.txt の URL から read.cgi 形式の URL を構築する", () => {
+	it("subject.txt の URL から kyodemo.net 形式の URL を構築する", () => {
 		expect(
 			buildThreadUrl(
 				"https://bbs.eddibb.cc/liveedge/subject.txt",
-				"1783004100",
+				"1784890711",
 			),
-		).toBe("https://bbs.eddibb.cc/test/read.cgi/liveedge/1783004100/");
+		).toBe("https://www.kyodemo.net/sdemo/r/e_e_liveedge/1784890711/");
 	});
 });

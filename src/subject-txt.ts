@@ -76,18 +76,23 @@ export async function fetchSubjectTxt(url: string): Promise<SubjectEntry[]> {
 	return parseSubjectTxt(new TextDecoder("shift_jis").decode(buffer));
 }
 
+/** スレッド閲覧 URL のベース（kyodemo.net） */
+const KYODEMO_BASE = "https://www.kyodemo.net/sdemo/r";
+/** kyodemo.net 側でエッヂ（bbs.eddibb.cc）の板を示すサーバーコード接頭辞 */
+const KYODEMO_SERVER_PREFIX = "e_e_";
+
 /**
- * subject.txt の URL からスレッド URL（read.cgi 形式）を構築する。
- * 例: https://bbs.eddibb.cc/liveedge/subject.txt
- *   → https://bbs.eddibb.cc/test/read.cgi/liveedge/{threadNumber}/
+ * subject.txt の URL からスレッド閲覧 URL（kyodemo.net 形式）を構築する。
+ * 例: https://bbs.eddibb.cc/liveedge/subject.txt, 1784890711
+ *   → https://www.kyodemo.net/sdemo/r/e_e_liveedge/1784890711/
+ * kyodemo 側の板 ID はエッヂのサーバーコード（e_e_）＋板名。板名は SOURCE_URL から導出する。
  */
 export function buildThreadUrl(
 	subjectUrl: string,
 	threadNumber: string,
 ): string {
-	const url = new URL(subjectUrl);
-	const boardPath = url.pathname
+	const board = new URL(subjectUrl).pathname
 		.replace(/\/subject\.txt$/, "")
 		.replace(/^\/+/, "");
-	return `${url.origin}/test/read.cgi/${boardPath}/${threadNumber}/`;
+	return `${KYODEMO_BASE}/${KYODEMO_SERVER_PREFIX}${board}/${threadNumber}/`;
 }
