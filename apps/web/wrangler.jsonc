@@ -1,0 +1,15 @@
+{
+  "name": "eddi-web", "main": "src/index.ts", "compatibility_date": "2026-06-30",
+  "account_id": "2260bae6e0e26ad01b28604c5c7e3a45",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {"directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/mcp", "/mcp/*"]},
+  "d1_databases": [{"binding": "ARCHIVE", "database_name": "eddi-titles", "database_id": "c1009601-b240-4fe7-a212-06d6bf805e99", "migrations_dir": "../../migrations"},
+    {"binding": "JOBS", "database_name": "eddi-jobs", "database_id": "357f01c9-44b4-4611-a86a-0423dec14a15", "migrations_dir": "migrations-jobs"}],
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "durable_objects": {"bindings": [{"name": "EXTRACTIONS", "class_name": "ExtractionSession"}]},
+  "migrations": [{"tag": "extraction-sessions-v1", "new_sqlite_classes": ["ExtractionSession"]}],
+  "ratelimits": [{"name": "REQUEST_LIMITER", "namespace_id": "2026110301", "simple": {"limit": 1500, "period": 60}},
+    {"name": "START_LIMITER", "namespace_id": "2026110302", "simple": {"limit": 30, "period": 60}}],
+  "vars": {"MAX_THREADS": 30, "MAX_BYTES": 524288, "CACHE_SECONDS": 60},
+  "observability": {"enabled": true, "traces": {"enabled": true, "head_sampling_rate": 0.01}}
+}

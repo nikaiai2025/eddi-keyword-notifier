@@ -15,8 +15,9 @@ import { deleteGuild, listGuilds } from "./guilds";
 import {
 	buildThreadUrl,
 	fetchSubjectTxt,
+	saveTitles,
 	type SubjectEntry,
-} from "./subject-txt";
+} from "@eddi/board";
 
 const LAST_SEEN_KEY = "lastSeen";
 /** Discord メッセージ本文の上限文字数 */
@@ -81,7 +82,13 @@ interface GuildCrawlResult {
 export async function runCrawl(env: Env): Promise<void> {
 	const entries = await fetchSubjectTxt(env.SOURCE_URL);
 	if (entries.length === 0) return;
+	await Promise.all([
+		saveTitles(env.ARCHIVE, entries).catch(error => console.error("archive failed", error)),
+		notifyEntries(env, entries),
+	]);
+}
 
+async function notifyEntries(env: Env, entries: SubjectEntry[]): Promise<void> {
 	const max = maxThreadNumber(entries);
 	const lastSeenRaw = await env.STATE.get(LAST_SEEN_KEY);
 

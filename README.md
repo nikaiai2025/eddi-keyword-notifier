@@ -1,116 +1,63 @@
-# eddi-keyword-notifier
+# eddi エッヂ・リーダー
 
-エッヂ（bbs.eddibb.cc）の板を5分毎に巡回し、キーワードに一致する新着スレのタイトルとURLをDiscordチャンネルへ投稿するCloudflare Worker。複数サーバーに導入でき、キーワードと通知先はサーバーごとに独立している。
+エッヂのスレッドを検索・閲覧する、MCP対応のWebサイトです。
+ブラウザーと外部AIから同じ取得・検索機能を利用できます。Discord Botもこのリポジトリで管理し、通知と検索用タイトルの収集を担います。
 
-## とにかくBOTを追加したい人（先着20サーバー）
+## 利用する
 
-自分でホストしなくても、稼働中のBOTをそのままサーバーに追加できます。
+| 利用方法 | 操作 |
+|---|---|
+| [Webサイト](https://eddi-web.shika.workers.dev) | スレッドURLを入力するか、タイトルで検索する |
+| [MCP接続先](https://eddi-web.shika.workers.dev/mcp) | Streamable HTTP対応のAIクライアントに登録する。認証は不要 |
+| [Discord Bot](apps/discord-bot/README.md#discord-botを追加する) | キーワードに一致する新着スレッドをDiscordで受け取る |
 
-1. **[この招待リンク](https://discord.com/oauth2/authorize?client_id=1522262919054622730&permissions=3072&integration_type=0&scope=bot+applications.commands)** からBOTをサーバーに追加（要「サーバー管理」権限）
-2. `/channel set` で通知先チャンネルを指定
-3. `/keyword add <単語>` で通知したい単語を登録（スレタイに部分一致で通知）
+Webでは反応が多いレス、画像、その他のURLを抽出できます。「関連スレッドも読む」を有効にすると、本文のリンクをたどってまとめて取得します。
+MCPも1回の呼出しで取得・解析・集計を完了し、結果を返します。結果が大きい場合はページ送りに対応します。
+対応URL・検索範囲・取得上限・APIの仕様は [Web・MCPの説明](apps/web/README.md) を参照してください。
 
-登録は先着20サーバーまで。上限に達している場合は `/channel set` 時にお断りメッセージが返ります。
+## リポジトリの構成
 
-## 構成
+npm workspacesでWeb・MCP、Discord Bot、共通処理を管理します。Web・MCPとBotは別のCloudflare Workerとして配備します。
 
-```
-GitHub (main) ─ push ─→ GitHub Actions（型チェック → テスト → デプロイ）
-                              │
-                              ▼
-Cloudflare Worker
-├─ scheduled()  Cron 5分毎: subject.txt取得 → 新着スレ抽出 → サーバーごとに照合・投稿
-├─ fetch()      Discord HTTP Interactions: /channel set, /keyword add|remove|list
-└─ KV (STATE)   guild:{サーバーID}: キーワード・通知先チャンネル / lastSeen: 判定済み最大スレ番号
-```
+| 配置 | 役割 |
+|---|---|
+| [apps/web](apps/web/README.md) | Web画面、JSON API、MCP。Durable Objectsで取得・解析と結果の一時保存を実行 |
+| [apps/discord-bot](apps/discord-bot/README.md) | Discord通知と定期巡回。共有D1へ検索用タイトルを保存 |
+| `packages/eddi` | URL正規化、DAT解析、反応数集計、タイトル検索の共通コード |
+| [Docs](Docs/要件整理.md) | 要件・設計根拠と検証記録 |
 
-## 仕様
-
-- 照合対象は**新着スレのタイトルのみ**（部分一致、英字は大文字小文字を区別しない）
-- 各スレは初出時に一度だけ判定するため、同一スレの重複投稿は発生しない（キーワード追加前のスレは通知しない）
-- サーバー登録の入口は `/channel set`。登録サーバー数は `MAX_GUILDS`（20）まで、キーワードは1サーバーあたり `MAX_KEYWORDS`（20）まで
-- 通知は1巡回・1サーバーにつき最大1メッセージ（2000文字に収まる分まで掲載、あふれた分は「…ほかN件」）
-- 通知先に到達できないサーバー（チャンネル削除・Bot退会等）は自動で登録解除
-- コマンドは「サーバー管理」権限を持つメンバーのみ使用可能（サーバー設定 > 連携サービス でロール単位に変更可）
-
-## シークレット・環境変数一覧
-
-| 名前 | 設定先 | 取得元 |
-|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | GitHub Secrets | ダッシュボード > プロファイル > APIトークン（下記「APIトークンの権限」参照） |
-| `CLOUDFLARE_ACCOUNT_ID` | GitHub Secrets | ダッシュボード右サイドバー（または `npx wrangler whoami`） |
-| `DISCORD_PUBLIC_KEY` | Worker Secret | Developer Portal > General Information > Public Key |
-| `DISCORD_BOT_TOKEN` | Worker Secret と `.env` の両方 | Developer Portal > Bot > Token |
-| `DISCORD_APP_ID` | `.env`（ローカルのみ） | Developer Portal > General Information > Application ID |
-
-- **GitHub Secrets**: `gh secret set <名前>`（またはリポジトリ Settings > Secrets and variables > Actions）
-- **Worker Secret**: `npx wrangler secret put <名前>`。ローカル実行（`wrangler dev`）では `.dev.vars.sample` をコピーした `.dev.vars` が使われる
-- **`.env`**: `.env.sample` をコピーして作成。コマンド登録スクリプト（`npm run register`）専用
-
-### APIトークンの権限
-
-「Cloudflare Workersを編集する」テンプレートを開き、以下の4行だけ残して他はすべて削除する（Workersスクリプト権限はアカウント単位が最小粒度のため、Worker単体には絞れない）。アカウントリソースは対象アカウントに限定し、TTLを設定する。
-
-- アカウント / Workers スクリプト / 編集
-- アカウント / アカウント設定 / 読み取り
-- ユーザー / ユーザーの詳細 / 読み取り
-- ユーザー / メンバーシップ / 読み取り
-
-## セットアップ
-
-### 1. Discord側の準備
-
-1. [Developer Portal](https://discord.com/developers/applications) でアプリを作成する
-2. Bot > Public Bot は普段オフにし、招待URLを配る間だけオンにする
-
-### 2. Cloudflare側の準備
-
-```sh
-npm install
-npx wrangler login
-npx wrangler kv namespace create STATE   # 出力された id を wrangler.jsonc に記入
-npx wrangler secret put DISCORD_PUBLIC_KEY
-npx wrangler secret put DISCORD_BOT_TOKEN
-```
-
-### 3. デプロイ（GitHub Actions）
-
-```sh
-gh secret set CLOUDFLARE_API_TOKEN
-gh secret set CLOUDFLARE_ACCOUNT_ID
-```
-
-mainへのpushで自動デプロイされる（手動デプロイは `npm run deploy`）。デプロイ後、workers.devのURLを控える。
-
-### 4. コマンド登録とエンドポイント設定
-
-1. `.env.sample` をコピーして `.env` を作成し、値を埋めて `npm run register`
-2. Developer Portal > General Information の **Interactions Endpoint URL** にWorkerのURLを設定する（保存時にDiscordがPING検証を行うため、デプロイ後に設定すること）
-
-### 5. サーバーへの導入（サーバーごと）
-
-1. 招待URLでBotを追加する（`<APP_ID>` は Application ID に置換）:
-   `https://discord.com/oauth2/authorize?client_id=<APP_ID>&scope=bot+applications.commands&permissions=3072`
-   （permissions=3072 は「チャンネルを見る」+「メッセージを送信」）
-2. `/channel set` で通知先チャンネルを設定する
-3. `/keyword add <単語>` でキーワードを登録する
-
-## 動作確認・運用
-
-```sh
-npx wrangler tail   # リアルタイムログ
-```
-
-毎巡回で `{"event":"crawl","newThreads":N,"guilds":[{"guildId":...,"hits":[...],"posted":N}]}` がログに出る。ダッシュボードの Worker > ログ（Workers Logs）でも検索できる。
+共有D1のスキーマは `migrations/` にあります。旧版の一時保存用D1は新規保存を止め、残存データの削除用に `apps/web/migrations-jobs/` を維持しています。
 
 ## 開発
 
+Node.js 22.13以上を使い、リポジトリ直下で実行します。
+
 ```sh
-npm test            # 単体テスト
-npm run typecheck   # 型チェック
-npx wrangler dev --test-scheduled   # ローカルで scheduled を手動実行
+npm ci
+npm run db:local
+npm run dev:web
 ```
 
-## ライセンス
+[http://localhost:8788](http://localhost:8788) を開きます。ローカルのD1・Durable Objectsのデータは `trash/state/` に保存します。
+Botのローカル起動は `npm run dev` です。Bot用シークレットの準備は [Botのセットアップ](apps/discord-bot/README.md#セットアップ) を参照してください。
 
-MIT
+検証には次のコマンドを使います。
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+`build` は両Workerのdry-runで、アップロードしません。出力先は `trash/build/` です。
+`npm run types` はWrangler設定からバインディングの型を再生成します。
+テストは通信をモックし、Discordへの送信と本番DBへの書込みを行いません。
+
+## 変更とデプロイ
+
+CIは両Workerの型チェック・テスト・ビルドを実行します。mainへの関連ファイルのpushではBotを自動更新し、PRでは検証だけを行います。
+Web・MCPは `npm run deploy:web` で配備します。Botの手動配備は `npm run deploy:bot` です。既存の `npm run deploy` もBotを配備します。
+対象アカウント、D1・Durable Objectsの設定、配備権限と確認手順は [Web・MCPの運用手順](apps/web/README.md#本番の更新) を参照してください。
+
+作業の引継ぎと未完了事項は [プロジェクト状況](プロジェクト状況.md) に記録します。
+ソースコードのライセンスは [MIT](LICENSE) です。掲示板の投稿・外部画像には適用されません。

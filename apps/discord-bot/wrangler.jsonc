@@ -1,8 +1,11 @@
 {
 	// デプロイ先の Worker 名（https://eddi-discord-bot.shika.workers.dev/）
 	"name": "eddi-discord-bot",
+	"account_id": "2260bae6e0e26ad01b28604c5c7e3a45",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-06-01",
+	"secrets": { "required": ["DISCORD_PUBLIC_KEY", "DISCORD_BOT_TOKEN"] },
+	"d1_databases": [{ "binding": "ARCHIVE", "database_name": "eddi-titles", "database_id": "c1009601-b240-4fe7-a212-06d6bf805e99", "migrations_dir": "../../migrations" }],
 	"triggers": {
 		"crons": ["*/5 * * * *"]
 	},
@@ -14,7 +17,8 @@
 	],
 	// ダッシュボードの Workers Logs でログ検索できるようにする
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"traces": { "enabled": true, "head_sampling_rate": 0.01 }
 	},
 	"vars": {
 		"SOURCE_URL": "https://bbs.eddibb.cc/liveedge/subject.txt",

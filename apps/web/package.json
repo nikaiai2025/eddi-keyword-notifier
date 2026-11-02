@@ -1,0 +1,11 @@
+{
+  "name": "eddi-web", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788 --persist-to ../../trash/state",
+    "build": "wrangler deploy --dry-run --outdir ../../trash/build/web",
+    "deploy": "node ../../scripts/check-deployment.mjs web && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --env-interface WebBindings --include-runtime false --strict-vars false"
+  },
+  "dependencies": { "@eddi/board": "0.0.0", "@modelcontextprotocol/sdk": "1.32.2", "zod": "4.6.7" }
+}

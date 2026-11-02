@@ -1,19 +1,30 @@
 {
-	"name": "eddi-keyword-notifier",
+	"name": "eddi-workspace",
 	"private": true,
 	"type": "module",
+	"engines": { "node": ">=22.13.0" },
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
 	"scripts": {
-		"dev": "wrangler dev",
-		"deploy": "wrangler deploy",
+		"dev": "npm run dev --workspace=eddi-keyword-notifier",
+		"dev:web": "npm run dev --workspace=eddi-web",
+		"deploy:web": "npm run deploy --workspace=eddi-web",
+		"types": "npm run types --workspaces --if-present",
+		"db:local": "npm run db:local:titles && npm run db:local:jobs",
+		"db:local:titles": "wrangler d1 migrations apply eddi-titles --local --config apps/web/wrangler.jsonc --persist-to trash/state",
+		"db:local:jobs": "wrangler d1 migrations apply eddi-jobs --local --config apps/web/wrangler.jsonc --persist-to trash/state",
+		"deploy": "npm run deploy:bot",
+		"deploy:bot": "npm run deploy --workspace=eddi-keyword-notifier",
+		"build": "npm run build --workspaces --if-present",
 		"test": "vitest run",
-		"typecheck": "tsc --noEmit",
-		"register": "node --env-file-if-exists=.env scripts/register-commands.mjs"
-	},
-	"dependencies": {
-		"discord-interactions": "^4.1.0"
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"register": "npm run register --workspace=eddi-keyword-notifier"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^4.20250620.0",
+		"@types/node": "^22.20.5",
 		"typescript": "^5.5.0",
 		"vitest": "^3.0.0",
 		"wrangler": "^4.0.0"

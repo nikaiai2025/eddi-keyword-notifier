@@ -1,4 +1,9 @@
 node_modules/
 .wrangler/
-.dev.vars
-.env
+.dev.vars*
+!.dev.vars.sample
+.env*
+!.env.sample
+/trash/
+dist/
+coverage/

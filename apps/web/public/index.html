@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>eddi — エッヂ・リーダー</title>
+  <meta name="description" content="エッヂのスレッドから、反応が多いレスや画像・リンクを探すリーダー。タイトル検索と外部AI向けMCPにも対応。">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/inter-latin.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">本文へ移動</a>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="eddi ホーム"><svg viewBox="0 0 36 24" aria-hidden="true"><path d="m3 4 9 8-9 8m16-16 9 8-9 8"/></svg>eddi</a>
+    <span class="brand-label">エッヂ・リーダー</span>
+    <button class="quiet" id="mcp-open">AIと接続 <span aria-hidden="true">↗</span></button>
+  </header>
+  <main id="workspace">
+    <div class="page-heading"><h1>スレッドを読む</h1><p>反応・画像・リンクから、読みたいレスを探す。</p></div>
+    <div class="tabs" role="tablist" aria-label="探し方">
+      <button id="url-tab" role="tab" aria-selected="true" aria-controls="url-panel">URLから読む</button>
+      <button id="search-tab" role="tab" aria-selected="false" aria-controls="search-panel" tabindex="-1">タイトルで探す</button>
+    </div>
+    <div class="controls">
+      <section id="url-panel" role="tabpanel" aria-labelledby="url-tab">
+        <form id="extract-form">
+          <label for="thread-url">スレッドのURL</label>
+          <div class="input-row">
+            <input id="thread-url" type="url" placeholder="https://bbs.eddibb.cc/liveedge/…" required autocomplete="off" spellcheck="false" aria-describedby="url-hint">
+            <button class="primary" type="submit" id="extract-submit">レスを表示 <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="hint" id="url-hint">エッヂ・Kyodemoの閲覧URLに対応</p>
+          <label class="related" for="related">
+            <input id="related" type="checkbox" aria-describedby="related-hint">
+            <span>関連スレッドも読む<small id="related-hint">本文のリンクをたどる・起点を含め最大30スレッド</small></span>
+          </label>
+          <div class="filter-bar">
+            <fieldset class="filters" aria-describedby="filter-hint">
+              <legend class="sr-only">抽出する条件</legend>
+              <label class="filter"><input name="filter" type="checkbox" value="popular" checked><span>反応が多い</span></label>
+              <label class="filter"><input name="filter" type="checkbox" value="images"><span>画像がある</span></label>
+              <label class="filter"><input name="filter" type="checkbox" value="links"><span>その他のURL</span></label>
+            </fieldset>
+            <details id="advanced" class="advanced">
+              <summary>詳細条件 <span id="filter-summary">反応3件以上</span></summary>
+              <div class="advanced-options">
+                <label for="min-reactions">反応数の下限<input id="min-reactions" type="number" min="1" max="2500" value="3" required></label>
+                <label for="sort">並び順<select id="sort"><option value="reactions">反応が多い順</option><option value="number">レス番号順</option></select></label>
+              </div>
+            </details>
+          </div>
+          <p class="hint" id="filter-hint">いずれかの条件に合うレスを表示。すべて外すと全レスを表示します。</p>
+        </form>
+      </section>
+      <section id="search-panel" role="tabpanel" aria-labelledby="search-tab" hidden>
+        <form id="search-form">
+          <label for="keyword">タイトルのキーワード</label>
+          <div class="input-row"><input id="keyword" type="search" maxlength="60" placeholder="気になる話題を入力" required><button class="primary" type="submit" id="search-submit">タイトルを検索 <span aria-hidden="true">→</span></button></div>
+          <fieldset class="scope"><legend class="sr-only">検索する範囲</legend><label><input type="radio" name="scope" value="current" checked>現在のスレッド</label><label><input type="radio" name="scope" value="archive">保存済みのタイトル</label></fieldset>
+          <p class="hint" id="search-note">現在のスレッド一覧から検索します。</p>
+        </form>
+      </section>
+    </div>
+    <section class="reading" aria-label="検索結果" aria-busy="false" tabindex="-1">
+      <div class="reading-header"><h2 id="result-label">抽出結果</h2><span id="result-count"></span></div>
+      <div id="status" role="status" aria-live="polite"></div>
+      <div id="error" role="alert" hidden></div>
+      <div id="result-summary" hidden></div>
+      <div id="initial" class="empty">
+        <h3>読みたいスレッドから。</h3>
+        <p>URLを入力すると、ここにレスを表示します。<br>スレッドを探すときは、タイトル検索へ。</p>
+        <a href="https://bbs.eddibb.cc/liveedge/" target="_blank" rel="noopener noreferrer">エッヂでスレッドを探す <span aria-hidden="true">↗</span></a>
+      </div>
+      <div id="results"></div>
+      <button id="more" class="more" hidden>続きを表示 <span aria-hidden="true">↓</span></button>
+    </section>
+    <details class="reader-help"><summary>反応数と表示について</summary><p>反応数は同じスレッド内でそのレスを直接参照したレスの件数です。同じレスからの重複参照は1件と数えます。画像は外部サイトから読み込みます。</p></details>
+    <noscript><p class="notice">レスの取得・検索にはJavaScriptを有効にしてください。原文はエッヂで読めます。</p></noscript>
+  </main>
+  <footer><span>eddi</span><p>エッヂの公開スレッドを読むツール</p><a href="https://bbs.eddibb.cc/liveedge/" target="_blank" rel="noopener noreferrer">エッヂを開く ↗</a></footer>
+  <dialog id="mcp-dialog" aria-labelledby="mcp-heading">
+    <button id="mcp-close" class="dialog-close" aria-label="閉じる">×</button>
+    <h2 id="mcp-heading">AIからeddiを使う</h2>
+    <p>MCPのStreamable HTTPに対応したAIクライアントで、スレッドの抽出・検索を利用できます。認証は不要です。</p>
+    <label for="mcp-url">MCP接続先</label>
+    <div class="copy-row"><input id="mcp-url" readonly><button id="mcp-copy" class="quiet">コピー</button></div>
+    <p id="copy-status" role="status"></p>
+    <dl><dt><code>extract_thread</code></dt><dd>条件に合うレスと関連スレッドを取得</dd><dt><code>get_post</code></dt><dd>指定したレスの本文・投稿情報を取得</dd><dt><code>search_threads</code></dt><dd>現在・保存済みのスレッドタイトルを検索</dd></dl>
+  </dialog>
+</body>
+</html>

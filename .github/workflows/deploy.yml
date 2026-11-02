@@ -1,13 +1,28 @@
-# main への push で検証（型チェック・テスト）→ Cloudflare Workers デプロイ
+# Web・MCP・Botを検証し、mainへのpush時は既存Botを配備する。
 #
 # 必要な GitHub Secrets:
-#   CLOUDFLARE_API_TOKEN  - 「Cloudflare Workers を編集する」テンプレートで作成した API トークン
+#   CLOUDFLARE_API_TOKEN  - Workers編集に加えD1編集を許可したAPIトークン（apps/web/README.md参照）
 #   CLOUDFLARE_ACCOUNT_ID - Cloudflare アカウント ID
-name: deploy
+name: eddi CI
 
 on:
   push:
     branches: [main]
+    paths:
+      - "apps/discord-bot/**"
+      - "apps/web/**"
+      - "migrations/**"
+      - "scripts/**"
+      - "packages/eddi/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
@@ -26,8 +41,11 @@ jobs:
 
       - run: npm test
 
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npm run build
+
+      - name: Deploy Discord Bot
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npm run deploy:bot
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

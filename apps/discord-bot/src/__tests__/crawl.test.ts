@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { buildNotification, selectNewMatches } from "../crawl";
-import type { SubjectEntry } from "../subject-txt";
+import type { SubjectEntry } from "@eddi/board";
 
 function entry(threadNumber: string, title: string): SubjectEntry {
 	return { threadNumber, title, resCount: 1 };
