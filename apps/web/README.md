@@ -18,7 +18,7 @@ Web画面、JSON API、外部AI向けMCPを1つのWorkerで提供する。取得
 | 結果件数 | API・MCPは指定がなければ応答サイズ上限まで。Webは1操作20件を要求 | `src/extraction.ts`、画面 |
 | 応答サイズ | MCPのテキスト・構造化データ・メタデータ込み300KiB | `src/response-budget.ts` |
 | 一時保存・頻度制限 | 取得結果は開始から10分。IPごと新規取得・検索30回/分、ページ送りを含む全体1,500回/分 | `wrangler.jsonc`、`src/job-store.ts` |
-| 保存済みタイトル | 90日・10万件まで。上限到達時は追加停止 | `packages/eddi/src/archive.ts` |
+| 保存済みタイトル | 90日・100万件まで。上限到達時は古い順に削除 | `packages/eddi/src/archive.ts` |
 
 ページ送りとレス詳細は一時保存した取得結果を使う。元スレッドの更新は混ぜず、抽出条件が変わった場合や一時保存が失われた場合は先頭から読み直す。
 

@@ -131,7 +131,7 @@ async function search(input, append = false) {
       $("result-summary").hidden = false; $("result-summary").append(el("h3",`「${input.keyword}」を含むスレッド`));
       let text = input.scope === "current" ? "現在の一覧を検索・新しいスレッド順" : data.archive?.collection_started_at ? `${date(data.archive.collection_started_at*1000)}から収集 ／ 最終収集 ${date(data.archive.last_collected_at*1000)} ／ 直近${data.retentionDays}日まで` : "タイトルの収集はまだ始まっていません。";
       $("result-summary").append(el("p",text,"meta"));
-      if (data.capacityReached) $("result-summary").append(el("p","タイトルの保存上限に達しているため、新しいスレッドを収録できていない場合があります。","notice"));
+      if (data.capacityReached) $("result-summary").append(el("p","タイトルの保存上限に達したため、古いタイトルから順に削除しています。","notice"));
       if (data.scannedWindow) $("result-summary").append(el("p","短いキーワードは500件ずつ調べます。「続きを検索」で、さらに前のタイトルを確認できます。","notice"));
     }
     for (const item of data.items) {

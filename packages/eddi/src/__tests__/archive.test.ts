@@ -38,4 +38,17 @@ describe("title archive using real SQLite + FTS5", () => {
     await saveTitles(db,[entry(now-1,"古いテスト"),entry(later+301,"未来テスト"),entry(later-1,"新規テスト")],later);
     const result=await searchTitles(db,"テスト",undefined,later); expect(result.items.map(t=>t.title)).toEqual(["新規テスト"]); expect(result.archive?.stored_count).toBe(1);
   });
+  it("evicts the oldest titles and their FTS entries when the row limit is exceeded", async () => {
+    await saveTitles(db,[entry(now-5,"テスト5"),entry(now-4,"テスト4"),entry(now-3,"テスト3")],now,3);
+    await saveTitles(db,[entry(now-2,"テスト2"),entry(now-1,"テスト1")],now+300,3);
+    const result=await searchTitles(db,"テスト",undefined,now+300,3);
+    expect(result.items.map(t=>t.title)).toEqual(["テスト1","テスト2","テスト3"]); expect(result.archive?.stored_count).toBe(3); expect(result.capacityReached).toBe(true);
+    expect(()=>sqlite.exec("INSERT INTO title_fts(title_fts) VALUES('integrity-check')")).not.toThrow();
+  });
+  it("bounds eviction to 200 rows per run and catches up on the next run", async () => {
+    await saveTitles(db,Array.from({length:205},(_,i)=>entry(now-i-1,"一括")),now,3);
+    expect((await searchTitles(db,"一括",undefined,now,3)).archive?.stored_count).toBe(5);
+    await saveTitles(db,[],now+300,3);
+    const result=await searchTitles(db,"一括",undefined,now+300,3); expect(result.archive?.stored_count).toBe(3); expect(result.items.map(t=>Number(t.id))).toEqual([now-1,now-2,now-3]);
+  });
 });
